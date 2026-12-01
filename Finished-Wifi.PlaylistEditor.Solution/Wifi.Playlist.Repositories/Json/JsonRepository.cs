@@ -13,14 +13,17 @@ namespace Wifi.Playlist.Repositories.Json
     {
         private readonly IFileSystem _fileSystem;
         private readonly IPlaylistItemFactory _playlistItemFactory;
+        private readonly IPlaylistFactory _playlistFactory;
 
-        public JsonRepository(IPlaylistItemFactory playlistItemFactory)
-            : this(new FileSystem(), playlistItemFactory) { }
+        public JsonRepository(IPlaylistItemFactory playlistItemFactory, IPlaylistFactory playlistFactory)
+            : this(new FileSystem(), playlistItemFactory, playlistFactory) { }
 
-        public JsonRepository(IFileSystem fileSystem, IPlaylistItemFactory playlistItemFactory)
+        public JsonRepository(IFileSystem fileSystem, IPlaylistItemFactory playlistItemFactory,
+                                                      IPlaylistFactory playlistFactory)
         {
             _fileSystem = fileSystem;
             _playlistItemFactory = playlistItemFactory;
+            _playlistFactory = playlistFactory;
         }
 
         public string Description => "Wifi Playlist Format";
@@ -33,7 +36,7 @@ namespace Wifi.Playlist.Repositories.Json
 
             var entity = JsonConvert.DeserializeObject<PlaylistEntity>(content);
 
-            return entity.ToDomain(_playlistItemFactory);
+            return entity.ToDomain(_playlistItemFactory, _playlistFactory);
         }
 
         public void Save(IPlaylist playlist, string filePath)

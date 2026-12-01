@@ -35,9 +35,9 @@ namespace Wifi.Playlist.Repositories.Json
             return entities.ToArray();
         }
 
-        public static IPlaylist ToDomain(this PlaylistEntity playlistEntity, IPlaylistItemFactory playlistItemFactory)
+        public static IPlaylist ToDomain(this PlaylistEntity playlistEntity, IPlaylistItemFactory playlistItemFactory, IPlaylistFactory playlistFactory)
         {
-            var playlist = new CoreTypes.Playlist(playlistEntity.name,
+            var playlist = playlistFactory.Create(playlistEntity.name,
                                                   playlistEntity.author, 
                                                   DateTime.Parse(playlistEntity.createdAt));
 

@@ -13,15 +13,17 @@ namespace Wifi.Playlist.Repositories
     {
         private readonly IFileSystem _fileSystem;
         private readonly IPlaylistItemFactory _playlistItemFactory;
+        private readonly IPlaylistFactory _playlistFactory;
 
-        public M3uRepository(IPlaylistItemFactory playlistItemFactory) 
-            : this(playlistItemFactory, new FileSystem())
+        public M3uRepository(IPlaylistItemFactory playlistItemFactory, IPlaylistFactory playlistFactory) 
+            : this(playlistItemFactory, playlistFactory, new FileSystem())
         {           
         }
 
-        public M3uRepository(IPlaylistItemFactory playlistItemFactory, IFileSystem fileSystem)
+        public M3uRepository(IPlaylistItemFactory playlistItemFactory, IPlaylistFactory playlistFactory, IFileSystem fileSystem)
         {
             _playlistItemFactory = playlistItemFactory;
+            _playlistFactory = playlistFactory;
             _fileSystem = fileSystem;
         }
 
@@ -61,7 +63,7 @@ namespace Wifi.Playlist.Repositories
                 }
             }
 
-            domainPlaylist = new CoreTypes.Playlist(title, author, DateTime.Parse(createAt));
+            domainPlaylist = _playlistFactory.Create(title, author, DateTime.Parse(createAt));
             foreach (var entry in playlistEntity.PlaylistEntries)
             {
                 var playlistItem = _playlistItemFactory.Create(entry.Path);

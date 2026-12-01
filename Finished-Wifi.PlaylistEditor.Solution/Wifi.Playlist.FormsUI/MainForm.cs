@@ -18,11 +18,13 @@ namespace Wifi.Playlist.FormsUI
         private readonly INewPlaylistDataProvider _newPlaylistDataProvider;
         private readonly IPlaylistItemFactory _playlistItemFactory;
         private readonly IRepositoryFactory _repositoryFactory;
+        private readonly IPlaylistFactory _playlistFactory;
         private readonly ICurrentWeatherService _currentWeatherService;
 
         public MainForm(INewPlaylistDataProvider newPlaylistDataProvider,
                         IPlaylistItemFactory playlistItemFactory,
                         IRepositoryFactory repositoryFactory,
+                        IPlaylistFactory playlistFactory,
                         ICurrentWeatherService currentWeatherService)
         {
             InitializeComponent();
@@ -30,6 +32,7 @@ namespace Wifi.Playlist.FormsUI
             _newPlaylistDataProvider = newPlaylistDataProvider;
             _playlistItemFactory = playlistItemFactory;
             _repositoryFactory = repositoryFactory;
+            _playlistFactory = playlistFactory;
             _currentWeatherService = currentWeatherService;
             _playlist = null;
         }
@@ -78,10 +81,8 @@ namespace Wifi.Playlist.FormsUI
                 return;
             }
 
-            //HACK: Wird verbessert!! 
-            _playlist = new CoreTypes.Playlist(_newPlaylistDataProvider.PlaylistName,
-                                               _newPlaylistDataProvider.PlaylistAuthor);
-
+            _playlist = _playlistFactory.Create(_newPlaylistDataProvider.PlaylistName,
+                                                _newPlaylistDataProvider.PlaylistAuthor);            
             //update view
             EnableEditControls(true);
             ShowPlaylistDetails();

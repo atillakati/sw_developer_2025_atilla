@@ -1,10 +1,5 @@
-﻿using PlaylistsNET.Content;
-using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Wifi.Playlist.CoreTypes;
 using Wifi.Playlist.Repositories;
 using Wifi.Playlist.Repositories.Json;
@@ -24,11 +19,11 @@ namespace Wifi.Playlist.Factories
 
         public IEnumerable<IFileInfo> AvailableTypes => new IFileInfo[] 
         {   
-            new M3uRepository(null),
+            new M3uRepository(null, null),
             new PlsRepository(),
             new WplRepository(),
             new ZplRepository(),
-            new JsonRepository(null),
+            new JsonRepository(null, null),
         };
 
         public IPlaylistRepository Create(string fileName)
@@ -45,7 +40,7 @@ namespace Wifi.Playlist.Factories
             switch (ext)
             {
                 case ".m3u":
-                    repository = new M3uRepository(_itemFactory);
+                    repository = new M3uRepository(_itemFactory, _playlistFactory);
                     break;
 
                 case ".pls":
@@ -61,7 +56,7 @@ namespace Wifi.Playlist.Factories
                     break;
                 
                 case ".wifi":
-                    repository = new JsonRepository(_itemFactory);
+                    repository = new JsonRepository(_itemFactory, _playlistFactory);
                     break;
             }
 
