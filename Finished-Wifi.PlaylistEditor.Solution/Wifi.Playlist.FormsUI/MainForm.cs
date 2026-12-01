@@ -1,4 +1,4 @@
-﻿using System;
+﻿    using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -54,10 +54,10 @@ namespace Wifi.Playlist.FormsUI
                 ShowPlaylistItems();
             }
 
-            await _currentWeatherService.SetGeoLocationAsync("Dornbirn", "AT");
-            _currentWeatherService.UpdateCurrentWeatherAsync();
-
             UpdateWeather();
+
+            await _currentWeatherService.SetGeoLocationAsync("Dornbirn", "AT");
+            await _currentWeatherService.UpdateCurrentWeatherAsync();            
         }
 
         private void UpdateWeather()
@@ -138,7 +138,7 @@ namespace Wifi.Playlist.FormsUI
                 var newItem = _playlistItemFactory.Create(fileName);
                 if (newItem == null)
                 {
-                    return;
+                    continue;
                 }
 
                 _playlist.Add(newItem);
