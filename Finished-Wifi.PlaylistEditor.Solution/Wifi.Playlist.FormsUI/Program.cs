@@ -1,12 +1,21 @@
 ﻿using Autofac;
+using Autofac.Extensions.DependencyInjection;
+using MediatR;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Windows.Forms;
+using Wifi.Playlist.Application.Commands;
+using Wifi.Playlist.Application.Notifications;
 using Wifi.Playlist.CoreTypes;
 using Wifi.Playlist.Factories;
 using Wifi.Playlist.WeatherExtension;
 
 namespace Wifi.Playlist.FormsUI
 {
+    //Alias muss innerhalb des Namespace stehen: sonst würde der Namespace
+    //Wifi.Playlist.Application die Klasse System.Windows.Forms.Application verdecken
+    using Application = System.Windows.Forms.Application;
+
     internal static class Program
     {
         /// <summary>
@@ -32,7 +41,17 @@ namespace Wifi.Playlist.FormsUI
             //builder.RegisterType<CurrentWeatherService>().As<ICurrentWeatherService>();
             builder.RegisterType<CurrentWeatherProxy>().As<ICurrentWeatherService>();
 
-            builder.RegisterType<MainForm>();
+            //MainForm ist zugleich Handler der PlaylistChangedNotification.
+            //SingleInstance: MediatR muss genau die angezeigte Form benachrichtigen, keine neue Instanz.
+            builder.RegisterType<MainForm>()
+                   .AsSelf()
+                   .As<INotificationHandler<PlaylistChangedNotification>>()
+                   .SingleInstance();
+
+            //MediatR: IMediator + alle Handler aus Wifi.Playlist.Application registrieren
+            var services = new ServiceCollection();
+            services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(CreatePlaylistCommand).Assembly));
+            builder.Populate(services);
 
             //container erzeugen
             var container = builder.Build();

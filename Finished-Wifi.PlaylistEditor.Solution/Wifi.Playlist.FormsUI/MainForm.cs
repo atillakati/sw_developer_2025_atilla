@@ -1,39 +1,39 @@
-﻿    using System;
+﻿    using MediatR;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Wifi.Playlist.CoreTypes;
+using Wifi.Playlist.Application.Commands;
+using Wifi.Playlist.Application.Notifications;
+using Wifi.Playlist.Application.Queries;
 using Wifi.Playlist.FormsUI.Properties;
 
 namespace Wifi.Playlist.FormsUI
 {
-    public partial class MainForm : Form
+    public partial class MainForm : Form, INotificationHandler<PlaylistChangedNotification>
     {
         private IPlaylist _playlist;
         private readonly INewPlaylistDataProvider _newPlaylistDataProvider;
-        private readonly IPlaylistItemFactory _playlistItemFactory;
-        private readonly IRepositoryFactory _repositoryFactory;
-        private readonly IPlaylistFactory _playlistFactory;
         private readonly ICurrentWeatherService _currentWeatherService;
+        private readonly IMediator _controller;
+        private string _startupPlaylistPath;
 
         public MainForm(INewPlaylistDataProvider newPlaylistDataProvider,
-                        IPlaylistItemFactory playlistItemFactory,
-                        IRepositoryFactory repositoryFactory,
-                        IPlaylistFactory playlistFactory,
-                        ICurrentWeatherService currentWeatherService)
+                        ICurrentWeatherService currentWeatherService,
+                        IMediator controller)
         {
             InitializeComponent();
 
             _newPlaylistDataProvider = newPlaylistDataProvider;
-            _playlistItemFactory = playlistItemFactory;
-            _repositoryFactory = repositoryFactory;
-            _playlistFactory = playlistFactory;
             _currentWeatherService = currentWeatherService;
+            _controller = controller;
             _playlist = null;
         }
 
@@ -43,15 +43,12 @@ namespace Wifi.Playlist.FormsUI
             lbl_itemDetails.Text = string.Empty;
             lbl_playlistDetails.Text = string.Empty;
 
-            if (_playlist == null)
+            EnableEditControls(false);
+
+            if (!string.IsNullOrEmpty(_startupPlaylistPath))
             {
-                EnableEditControls(false);
-            }
-            else
-            {
-                EnableEditControls(true);
-                ShowPlaylistDetails();
-                ShowPlaylistItems();
+                //die Anzeige aktualisiert sich über die PlaylistChangedNotification
+                await _controller.Send(new LoadPlaylistCommand(_startupPlaylistPath));
             }
 
             UpdateWeather();
@@ -74,17 +71,46 @@ namespace Wifi.Playlist.FormsUI
             saveToolStripMenuItem.Enabled = controlsEnabled;
         }
 
-        private void neuToolStripMenuItem_Click(object sender, EventArgs e)
+        private async void neuToolStripMenuItem_Click(object sender, EventArgs e)
         {
             if (_newPlaylistDataProvider.ShowEditor() != DialogResult.OK)
             {
                 return;
             }
 
-            _playlist = _playlistFactory.Create(_newPlaylistDataProvider.PlaylistName,
-                                                _newPlaylistDataProvider.PlaylistAuthor);            
-            //update view
-            EnableEditControls(true);
+            await _controller.Send(new CreatePlaylistCommand(_newPlaylistDataProvider.PlaylistName,
+                                                             _newPlaylistDataProvider.PlaylistAuthor));
+        }
+
+        /// <summary>
+        /// Wird von MediatR aufgerufen, sobald ein Command eine Playlist erzeugt, geladen oder verändert hat.
+        /// Zentrale Stelle zum Aktualisieren der Anzeige.
+        /// Explizit implementiert, weil Form bereits eine Eigenschaft "Handle" (Fenster-Handle) besitzt.
+        /// </summary>
+        Task INotificationHandler<PlaylistChangedNotification>.Handle(PlaylistChangedNotification notification, CancellationToken cancellationToken)
+        {
+            if (InvokeRequired)
+            {
+                Invoke(new Action(() => ShowPlaylist(notification.Playlist)));
+            }
+            else
+            {
+                ShowPlaylist(notification.Playlist);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private void ShowPlaylist(IPlaylist playlist)
+        {
+            _playlist = playlist;
+
+            EnableEditControls(_playlist != null);
+            if (_playlist == null)
+            {
+                return;
+            }
+
             ShowPlaylistDetails();
             ShowPlaylistItems();
         }
@@ -123,29 +149,19 @@ namespace Wifi.Playlist.FormsUI
             lbl_playlistDetails.Text = $"Gesamt Spieldauer: {_playlist.Duration.ToString("hh\\:mm\\:ss")} Autor: {_playlist.Author}";
         }
 
-        private void addToolStripMenuItem_Click(object sender, EventArgs e)
-        {            
-            SetupFileDialog(openFileDialog, "Select Item", string.Empty, 
-                            true, _playlistItemFactory.AvailableTypes);
+        private async void addToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            var supportedItemTypes = await _controller.Send(new GetSupportedItemTypesQuery());
+
+            SetupFileDialog(openFileDialog, "Select Item", string.Empty,
+                            true, supportedItemTypes);
 
             if (openFileDialog.ShowDialog() != DialogResult.OK)
             {
                 return;
             }
 
-            foreach (var fileName in openFileDialog.FileNames)
-            {
-                var newItem = _playlistItemFactory.Create(fileName);
-                if (newItem == null)
-                {
-                    continue;
-                }
-
-                _playlist.Add(newItem);
-            }
-
-            ShowPlaylistDetails();
-            ShowPlaylistItems();
+            await _controller.Send(new AddPlaylistItemsCommand(_playlist, openFileDialog.FileNames));
         }
 
         private void SetupFileDialog(FileDialog fileDialog, string title, string defaultFileName, bool multiselect, IEnumerable<IFileInfo> availableTypes)
@@ -227,26 +243,20 @@ namespace Wifi.Playlist.FormsUI
             return playlistItems;
         }
 
-        private void removeToolStripMenuItem_Click(object sender, EventArgs e)
+        private async void removeToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            var items = GetSelectedPlaylistItem(lst_itemsView);
-            if(items == null)
+            var itemsToRemove = GetSelectedPlaylistItem(lst_itemsView);
+            if(itemsToRemove == null)
             {
                 return;
             }
 
-            items.ToList().ForEach(x => _playlist.Remove(x));            
-
-            ShowPlaylistDetails();
-            ShowPlaylistItems();            
+            await _controller.Send(new RemovePlaylistItemsCommand(_playlist, itemsToRemove));
         }
 
-        private void clearToolStripMenuItem_Click(object sender, EventArgs e)
+        private async void clearToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            _playlist.Clear();
-
-            ShowPlaylistDetails();
-            ShowPlaylistItems();
+            await _controller.Send(new ClearPlaylistCommand(_playlist));
         }
 
         private void quitToolStripMenuItem_Click(object sender, EventArgs e)
@@ -254,44 +264,34 @@ namespace Wifi.Playlist.FormsUI
             Close();
         }
 
-        private void saveToolStripMenuItem_Click(object sender, EventArgs e)
+        private async void saveToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            SetupFileDialog(saveFileDialog1, "Save playlist as",
-                            _playlist.Name, false, _repositoryFactory.AvailableTypes);
+            var supportedFormats = await _controller.Send(new GetSupportedPlaylistFormatsQuery());
 
-            if(saveFileDialog1.ShowDialog() != DialogResult.OK) 
+            SetupFileDialog(saveFileDialog1, "Save playlist as",
+                            _playlist.Name, false, supportedFormats);
+
+            if(saveFileDialog1.ShowDialog() != DialogResult.OK)
             {
                 return;
             }
 
-            var playlistPath = saveFileDialog1.FileName;
-            var repository = _repositoryFactory.Create(playlistPath);
-
-            if(repository != null)
-            {
-                repository.Save(_playlist, playlistPath);
-            }
+            await _controller.Send(new SavePlaylistCommand(_playlist, saveFileDialog1.FileName));
         }
 
-        private void loadToolStripMenuItem_Click(object sender, EventArgs e)
+        private async void loadToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            SetupFileDialog(openFileDialog, "Select Playlist", "", false, 
-                            _repositoryFactory.AvailableTypes);
+            var supportedFormats = await _controller.Send(new GetSupportedPlaylistFormatsQuery());
 
-            if(openFileDialog.ShowDialog() != DialogResult.OK) 
-            { 
-                return; 
-            }
+            SetupFileDialog(openFileDialog, "Select Playlist", "", false,
+                            supportedFormats);
 
-            var repository = _repositoryFactory.Create(openFileDialog.FileName);
-            if(repository != null)
+            if(openFileDialog.ShowDialog() != DialogResult.OK)
             {
-                _playlist = repository.Load(openFileDialog.FileName);
-
-                EnableEditControls(true);
-                ShowPlaylistDetails();
-                ShowPlaylistItems();
+                return;
             }
+
+            await _controller.Send(new LoadPlaylistCommand(openFileDialog.FileName));
         }
 
         private void timer_Tick(object sender, EventArgs e)
@@ -300,13 +300,12 @@ namespace Wifi.Playlist.FormsUI
             timer.Enabled = false;
         }
 
+        /// <summary>
+        /// Merkt sich eine Playlist, die beim Anzeigen der Form (MainForm_Load) geladen wird.
+        /// </summary>
         public void LoadPlaylist(string playlistPath)
         {
-            var repository = _repositoryFactory.Create(playlistPath);
-            if(repository != null)
-            {
-                _playlist = repository.Load(playlistPath);
-            }
+            _startupPlaylistPath = playlistPath;
         }
     }
 }

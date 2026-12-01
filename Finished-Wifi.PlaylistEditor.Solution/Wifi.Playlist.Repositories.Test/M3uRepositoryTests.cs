@@ -14,6 +14,7 @@ namespace Wifi.Playlist.Repositories.Test
         private Mock<IFileSystem> _mockedFileSystem;
         private Mock<IPlaylistItemFactory> _mockedPlaylistItemFactory;
         private Mock<IPlaylist> _mockedPlaylist;
+        private Mock<IPlaylistFactory> _mockedPlaylistFactory;
 
         [SetUp]
         public void Init()
@@ -34,12 +35,13 @@ namespace Wifi.Playlist.Repositories.Test
             playlistItem2.Setup(x => x.FilePath).Returns("song2.mp3");
 
             _mockedPlaylist = new Mock<IPlaylist>();
+            _mockedPlaylistFactory = new Mock<IPlaylistFactory>();
             _mockedPlaylist.Setup(x => x.Name).Returns("My super charts 2022");
             _mockedPlaylist.Setup(x => x.Author).Returns("Gandalf");
             _mockedPlaylist.Setup(x => x.CreatedAt).Returns(DateTime.Now);
             _mockedPlaylist.Setup(x => x.Items).Returns(new IPlaylistItem[] { playlistItem1.Object, playlistItem2.Object });
 
-            _fixture = new M3uRepository(_mockedPlaylistItemFactory.Object, _mockedFileSystem.Object);
+            _fixture = new M3uRepository(_mockedPlaylistItemFactory.Object, _mockedPlaylistFactory.Object, _mockedFileSystem.Object);
         }
 
         [Test]

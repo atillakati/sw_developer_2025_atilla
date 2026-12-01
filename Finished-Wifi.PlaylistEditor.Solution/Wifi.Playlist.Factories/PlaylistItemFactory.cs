@@ -44,6 +44,10 @@ namespace Wifi.Playlist.Factories
                 case ".png":
                     item = new PngPictureItem(fileName);
                     break;
+
+                case ".bmp":
+                    item = new BmpPictureItem(fileName);
+                    break;
             }
 
             return item;

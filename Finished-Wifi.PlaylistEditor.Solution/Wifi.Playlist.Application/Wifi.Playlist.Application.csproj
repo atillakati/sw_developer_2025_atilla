@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Wifi.Playlist.Application</RootNamespace>
+    <AssemblyName>Wifi.Playlist.Application</AssemblyName>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MediatR" Version="12.4.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Wifi.Playlist.CoreTypes\Wifi.Playlist.CoreTypes.csproj" />
+  </ItemGroup>
+
+</Project>
