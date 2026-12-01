@@ -17,7 +17,9 @@ using Wifi.Playlist.FormsUI.Properties;
 
 namespace Wifi.Playlist.FormsUI
 {
-    public partial class MainForm : Form, INotificationHandler<PlaylistChangedNotification>
+    public partial class MainForm : Form,
+                                    INotificationHandler<PlaylistChangedNotification>,
+                                    INotificationHandler<LogNotification>
     {
         private IPlaylist _playlist;
         private readonly INewPlaylistDataProvider _newPlaylistDataProvider;
@@ -306,6 +308,32 @@ namespace Wifi.Playlist.FormsUI
         public void LoadPlaylist(string playlistPath)
         {
             _startupPlaylistPath = playlistPath;
+        }
+
+        /// <summary>
+        /// Wird von MediatR für jede LogNotification aufgerufen (z.B. aus dem LoggingBehavior).
+        /// Explizit implementiert, weil Form bereits eine Eigenschaft "Handle" (Fenster-Handle) besitzt.
+        /// </summary>
+        Task INotificationHandler<LogNotification>.Handle(LogNotification notification, CancellationToken cancellationToken)
+        {
+            Log(notification.Message);
+            return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Schreibt eine Log-Zeile in txt_logOutput.
+        /// Handler können nach einem await auf einem anderen Thread laufen,
+        /// daher wird der Zugriff auf das Control in den UI-Thread umgeleitet.
+        /// </summary>
+        private void Log(string message)
+        {
+            if (txt_logOutput.InvokeRequired)
+            {
+                txt_logOutput.BeginInvoke(new Action(() => Log(message)));
+                return;
+            }
+
+            txt_logOutput.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
         }
     }
 }

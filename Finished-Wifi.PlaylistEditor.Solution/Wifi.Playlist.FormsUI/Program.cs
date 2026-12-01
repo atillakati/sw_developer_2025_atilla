@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Windows.Forms;
+using Wifi.Playlist.Application.Behaviors;
 using Wifi.Playlist.Application.Commands;
 using Wifi.Playlist.Application.Notifications;
 using Wifi.Playlist.CoreTypes;
@@ -41,16 +42,22 @@ namespace Wifi.Playlist.FormsUI
             //builder.RegisterType<CurrentWeatherService>().As<ICurrentWeatherService>();
             builder.RegisterType<CurrentWeatherProxy>().As<ICurrentWeatherService>();
 
-            //MainForm ist zugleich Handler der PlaylistChangedNotification.
+            //MainForm ist zugleich Handler der PlaylistChangedNotification und der LogNotification (Ausgabe in txt_logOutput).
             //SingleInstance: MediatR muss genau die angezeigte Form benachrichtigen, keine neue Instanz.
             builder.RegisterType<MainForm>()
                    .AsSelf()
                    .As<INotificationHandler<PlaylistChangedNotification>>()
+                   .As<INotificationHandler<LogNotification>>()
                    .SingleInstance();
 
-            //MediatR: IMediator + alle Handler aus Wifi.Playlist.Application registrieren
+            //MediatR: IMediator + alle Handler aus Wifi.Playlist.Application registrieren,
+            //LoggingBehavior umschliesst jeden Request (Commands und Queries)
             var services = new ServiceCollection();
-            services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(CreatePlaylistCommand).Assembly));
+            services.AddMediatR(cfg =>
+            {
+                cfg.RegisterServicesFromAssembly(typeof(CreatePlaylistCommand).Assembly);
+                cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
+            });
             builder.Populate(services);
 
             //container erzeugen

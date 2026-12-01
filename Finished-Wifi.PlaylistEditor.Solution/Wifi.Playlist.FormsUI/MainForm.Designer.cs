@@ -53,6 +53,7 @@
             this.saveFileDialog1 = new System.Windows.Forms.SaveFileDialog();
             this.toolTip = new System.Windows.Forms.ToolTip(this.components);
             this.timer = new System.Windows.Forms.Timer(this.components);
+            this.txt_logOutput = new System.Windows.Forms.TextBox();
             this.menuStrip1.SuspendLayout();
             this.panel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.img_weatherIcon)).BeginInit();
@@ -134,26 +135,26 @@
             // addToolStripMenuItem
             // 
             this.addToolStripMenuItem.Name = "addToolStripMenuItem";
-            this.addToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.addToolStripMenuItem.Size = new System.Drawing.Size(117, 22);
             this.addToolStripMenuItem.Text = "Add";
             this.addToolStripMenuItem.Click += new System.EventHandler(this.addToolStripMenuItem_Click);
             // 
             // removeToolStripMenuItem
             // 
             this.removeToolStripMenuItem.Name = "removeToolStripMenuItem";
-            this.removeToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.removeToolStripMenuItem.Size = new System.Drawing.Size(117, 22);
             this.removeToolStripMenuItem.Text = "Remove";
             this.removeToolStripMenuItem.Click += new System.EventHandler(this.removeToolStripMenuItem_Click);
             // 
             // toolStripSeparator3
             // 
             this.toolStripSeparator3.Name = "toolStripSeparator3";
-            this.toolStripSeparator3.Size = new System.Drawing.Size(177, 6);
+            this.toolStripSeparator3.Size = new System.Drawing.Size(114, 6);
             // 
             // clearToolStripMenuItem
             // 
             this.clearToolStripMenuItem.Name = "clearToolStripMenuItem";
-            this.clearToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.clearToolStripMenuItem.Size = new System.Drawing.Size(117, 22);
             this.clearToolStripMenuItem.Text = "Clear";
             this.clearToolStripMenuItem.Click += new System.EventHandler(this.clearToolStripMenuItem_Click);
             // 
@@ -206,7 +207,7 @@
             this.lst_itemsView.HideSelection = false;
             this.lst_itemsView.Location = new System.Drawing.Point(0, 140);
             this.lst_itemsView.Name = "lst_itemsView";
-            this.lst_itemsView.Size = new System.Drawing.Size(857, 459);
+            this.lst_itemsView.Size = new System.Drawing.Size(491, 459);
             this.lst_itemsView.TabIndex = 2;
             this.lst_itemsView.UseCompatibleStateImageBehavior = false;
             this.lst_itemsView.SelectedIndexChanged += new System.EventHandler(this.lst_itemsView_SelectedIndexChanged);
@@ -238,11 +239,24 @@
             this.timer.Interval = 5000;
             this.timer.Tick += new System.EventHandler(this.timer_Tick);
             // 
+            // txt_logOutput
+            // 
+            this.txt_logOutput.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.txt_logOutput.Location = new System.Drawing.Point(497, 140);
+            this.txt_logOutput.Multiline = true;
+            this.txt_logOutput.Name = "txt_logOutput";
+            this.txt_logOutput.ReadOnly = true;
+            this.txt_logOutput.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.txt_logOutput.Size = new System.Drawing.Size(348, 459);
+            this.txt_logOutput.TabIndex = 4;
+            // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(857, 650);
+            this.Controls.Add(this.txt_logOutput);
             this.Controls.Add(this.lbl_itemDetails);
             this.Controls.Add(this.lst_itemsView);
             this.Controls.Add(this.panel1);
@@ -288,6 +302,7 @@
         private System.Windows.Forms.PictureBox img_weatherIcon;
         private System.Windows.Forms.ToolTip toolTip;
         private System.Windows.Forms.Timer timer;
+        private System.Windows.Forms.TextBox txt_logOutput;
     }
 }
 
